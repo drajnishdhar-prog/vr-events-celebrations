@@ -156,8 +156,8 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mute);font-si
 
 <script>
 /* ===== CONFIG: fill these in before going live ===== */
-const WA_NUMBER = "91XXXXXXXXXX";      // business WhatsApp, country code + number, no + or spaces
-const APPS_SCRIPT_URL = "";            // deployed Apps Script web app URL (leave empty until ready)
+const WA_NUMBER = "919919991185";      // business WhatsApp, country code + number, no + or spaces
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx-XFtfjy3gkxBZ6PgyvM6V4m3Nj4vm0H9OHGhpwAp3FRYE-_OxkxPvXZoHFOjLJVBM/exec";            // deployed Apps Script web app URL (leave empty until ready)
 
 /* ===== Packages (estimates, to be confirmed by owner) ===== */
 const PACKAGES = [
@@ -302,6 +302,27 @@ Our event coordinator will connect with you shortly to finalize your booking. Lo
 ["guests","hours","heads","custom","pkg","zone","etype"].forEach(id => $(id).addEventListener("input", calc));
 fillPkgSelect(); renderPackages(); $("zone").value="Sigra & Mahmoorganj"; renderVenues("Sigra & Mahmoorganj"); calc();
 $("yr").textContent = new Date().getFullYear();
+</script>
+<script>
+(function(){
+  var el=document.getElementById("yr"); if(!el||!APPS_SCRIPT_URL) return;
+  var n=0,t=0;
+  el.addEventListener("click",function(){
+    var now=Date.now(); if(now-t>3000){n=0;} if(n===0){t=now;} n++;
+    if(n>=5){n=0; box();}
+  });
+  function box(){
+    if(document.getElementById("q9")) return;
+    var d=document.createElement("div"); d.id="q9";
+    d.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:99";
+    d.innerHTML='<div style="background:#172038;padding:18px;border-radius:14px;width:min(320px,90vw)"><input type="password" autocomplete="off" aria-label="Code" placeholder="Code" style="width:100%;padding:10px;border-radius:10px;border:1px solid #2a3558;background:#0f1730;color:#eef1fa;font:inherit"><button type="button" style="margin-top:10px;padding:10px 18px;border:0;border-radius:10px;background:#ffb23e;color:#1b1200;font-weight:600;font:inherit">Go</button></div>';
+    document.body.appendChild(d);
+    var i=d.querySelector("input"), b=d.querySelector("button"); i.focus();
+    function go(){ var v=i.value.trim(); if(v){ location.href=APPS_SCRIPT_URL+"?k="+encodeURIComponent(v); } }
+    b.onclick=go; i.onkeydown=function(e){ if(e.key==="Enter") go(); };
+    d.onclick=function(e){ if(e.target===d) d.remove(); };
+  }
+})();
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
