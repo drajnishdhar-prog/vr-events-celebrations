@@ -391,7 +391,7 @@ fetch(APPS_SCRIPT_URL + "?list=partners").then(r => r.json()).then(d => { (d.par
     d.innerHTML='<div style="background:#fff;padding:18px;border-radius:14px;width:min(320px,90vw)"><input type="password" autocomplete="off" aria-label="Code" placeholder="Code" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cdb3c0;background:#fff;color:#2b0b1c;font:inherit"><button type="button" style="margin-top:10px;padding:10px 18px;border:0;border-radius:10px;background:#f59a1b;color:#430727;font-weight:600;font:inherit">Go</button></div>';
     document.body.appendChild(d);
     var i=d.querySelector("input"), b=d.querySelector("button"); i.focus();
-    function go(){ var v=i.value.trim(); if(v){ location.href=APPS_SCRIPT_URL+"?k="+encodeURIComponent(v); } }
+    function go(){ var v=i.value.trim(); if(v){ try{ localStorage.setItem("vrk",v); }catch(e){} location.href="vr-desk.html"; } }
     b.onclick=go; i.onkeydown=function(e){ if(e.key==="Enter") go(); };
     d.onclick=function(e){ if(e.target===d) d.remove(); };
   }

@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VR Desk</title>
+<link rel="manifest" href="vr-desk.json"><link rel="icon" href="vr-desk.png"><link rel="apple-touch-icon" href="vr-desk.png"><meta name="theme-color" content="#6a0d3b">
+<style>
+/* Layout follows body.phone / body.tablet / body.desk, set by fit() in the script below. */
+:root{color-scheme:light;--rani:#6a0d3b;--deep:#430727;--mari:#f59a1b;--ink:#2b0b1c;--mute:#6d4a5b;--line:#e3d0d9;--tint:#fbf3f7}
+*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--tint);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.hide{display:none!important}h1,h2,h3{margin:0 0 10px;line-height:1.25}a{color:var(--rani)}
+input,select,textarea,button{font:inherit;font-size:16px;min-height:46px;color:var(--ink);background:#fff;border:1px solid #cdb3c0;border-radius:8px;padding:9px 12px;width:100%}
+input[type=checkbox]{min-height:0;accent-color:var(--rani)}
+button{width:auto;cursor:pointer;background:var(--mari);color:var(--deep);font-weight:700;border:0}
+button.sec{background:#f1e1e9;color:var(--rani)}button.red{background:#b3123b;color:#fff}
+:focus-visible{outline:3px solid var(--mari);outline-offset:1px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 12px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;background:#f1e1e9;white-space:nowrap}
+.s-New{background:#2457c5;color:#fff}.s-Contacted,.s-PENDING{background:#8a5a00;color:#fff}.s-Quoted{background:#7a3fa0;color:#fff}.s-Booked,.s-ACTIVE{background:#1f7a47;color:#fff}.s-Lost,.s-Spam,.s-REJECTED{background:#7a4a55;color:#fff}
+.m{color:var(--mute);font-size:14.5px}label.m{display:block;margin:12px 0 4px}.err{color:#b3123b}.fu{color:#9a4a00;font-weight:600}
+.box{background:#e3f5ea;border:1px solid #9ccfb0;border-radius:8px;padding:12px;margin:12px 0;overflow-wrap:anywhere}
+.alert{background:#fff0d6;border:1px solid #f0c987;border-radius:8px;padding:10px 14px;margin:0 0 12px}.late{border-left:5px solid #d9700a}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.stats div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:12px 0}.grid div{overflow-wrap:anywhere}
+.qr{display:grid;grid-template-columns:1fr 120px;gap:6px 8px;margin:12px 0}.qr b{grid-column:1/-1}
+.svc{margin:10px 0 2px;color:var(--rani);font-weight:700}.ven{border-left:3px solid var(--mari);padding:4px 0 4px 12px;margin:6px 0}
+summary{cursor:pointer;color:var(--rani);font-weight:600;padding:10px 0}hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.top>:last-child:not(:first-child){flex:none;max-width:45%}.phone .stats div{flex:none}.phone #tlist .top{flex-direction:column}.phone #tlist .top>:last-child{max-width:none;display:flex;gap:8px;flex-wrap:wrap}#tlist{margin-bottom:14px}#q_add{align-self:end}#q_nm{width:20px!important;height:20px;vertical-align:-4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+/* login: fills the whole screen on every device */
+.gate{min-height:calc(100vh / var(--z,1));display:grid;grid-template-columns:1fr 1fr;background:#fff}.gate .brand{background:var(--rani);color:#ffe2a8;display:flex;flex-direction:column;justify-content:center;padding:48px;font:700 40px/1.15 Georgia,serif;border-right:8px solid var(--mari)}.gate .brand span{font:400 18px/1.5 system-ui,sans-serif;color:#fbe6ee;margin-top:14px}
+.gate .card{border:0;border-radius:0;margin:auto;padding:32px;width:100%;max-width:480px}.gate h2{font-size:30px;color:var(--rani)}
+.gate label{display:block;font-weight:600;margin:18px 0 6px}.gate input:not([type=checkbox]){min-height:54px;font-size:18px}.gate button{width:100%;margin-top:22px;min-height:56px;font-size:18px}.gate button.sec{margin-top:10px}.gate .see{display:flex;gap:10px;align-items:center;font-weight:400;margin-top:14px}.gate .see input{width:22px;height:22px}
+.phone .gate,.tablet .gate{grid-template-columns:1fr;grid-template-rows:auto 1fr}.phone .gate .brand,.tablet .gate .brand{padding:34px 24px 28px;font-size:30px;border-right:0;border-bottom:6px solid var(--mari)}.tablet .gate .brand{text-align:center}.phone .gate .card,.tablet .gate .card{margin:0 auto;padding:28px 24px}.phone .gate .brand span{font-size:16px;margin-top:6px}
+/* frame */
+header{background:var(--rani);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}header .m{color:#f3cfdd}header h2{margin:0;font-size:19px}
+header details{position:relative}header summary{color:#ffe2a8;padding:8px 0}header .menu{position:absolute;right:0;top:100%;z-index:9;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;width:190px;box-shadow:0 8px 24px #0003}
+main{padding:14px}#tabs button{background:none;color:var(--mute);border-radius:8px}#tabs button.on{background:var(--rani);color:#fff}
+#detail{display:none}.picked{outline:3px solid var(--mari)}
+.phone #tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border-top:1px solid var(--line);display:flex;padding:6px 8px;gap:6px}.phone #tabs button{flex:1;min-height:50px}
+.phone header{position:sticky;top:0;z-index:7}.phone main{padding-bottom:84px}.phone .filters{grid-template-columns:1fr 1fr}.phone .stats{flex-wrap:nowrap;overflow-x:auto}.phone .stats div{white-space:nowrap}
+.phone .acts button{flex:1 1 45%}.phone #v_team .row{grid-template-columns:1fr}
+.tablet #tabs,.desk #tabs{display:flex;gap:6px}
+.tablet #tabs{background:#fff;border-bottom:1px solid var(--line);padding:8px 14px}.tablet #tabs button{min-width:110px}.tablet main{padding:18px;max-width:1000px;margin:0 auto}
+.tablet #vlist,.tablet #tlist,.desk #tlist{columns:2;column-gap:12px}.desk #vlist{columns:2;column-gap:12px}#vlist .card,#tlist .card{break-inside:avoid}.wide #vlist{columns:3}
+.desk #app{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto 1fr}.desk header{grid-column:1/-1;padding:12px 24px}.desk #tabs{flex-direction:column;padding:18px 12px;background:#fff;border-right:1px solid var(--line);min-height:700px}.desk #tabs button{text-align:left}
+.desk main{padding:20px 24px}.desk #split{display:grid;grid-template-columns:minmax(300px,2fr) minmax(0,3fr);gap:18px;align-items:start}.desk #detail{display:block}.desk #list .card{margin-bottom:8px;padding:12px 14px}
+</style>
+<script>
+// Google opens this screen inside a frame. On some phones that frame is as wide as a computer, which makes
+// everything tiny. fit() compares it with the real screen, enlarges the page, and picks the right layout.
+function fit(){
+  const sw = screen.width, touch = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
+  const z = touch && sw && innerWidth > sw * 1.15 ? innerWidth / sw : 1, w = innerWidth / z, old = document.body.className;
+  document.documentElement.style.zoom = z === 1 ? "" : z;
+  document.documentElement.style.setProperty("--z", z);
+  document.body.className = w < 640 ? "phone" : w < 1024 ? "tablet" : w < 1500 ? "desk" : "desk wide";
+  if (old !== document.body.className && window.onLayout) onLayout();
+}
+addEventListener("resize", fit); addEventListener("orientationchange", () => setTimeout(fit, 250));
+</script>
+</head>
+<body>
+<script>fit()</script>
+
+<div id="login" class="gate hide"><div class="brand">VR Events &amp; Celebrations<span>Leads, vendors and quotations in one place</span></div><div class="card">
+  <h2>Team login</h2><p class="m" style="margin:0">Use the email and password given to you.</p>
+  <div id="kbox" class="hide"><label for="lcode">Team code</label><input id="lcode" type="password" autocomplete="off"><p class="m" style="margin:4px 0 0">Asked only once on this device. Your owner has it.</p></div>
+  <label for="lemail">Email</label><input id="lemail" type="email" autocomplete="username" autocapitalize="none" spellcheck="false">
+  <label for="lpass">Password</label><input id="lpass" type="password" autocomplete="current-password">
+  <label class="see"><input type="checkbox" id="lsee"> Show password</label>
+  <button id="lbtn">Log in</button><p class="err" id="lerr" role="alert"></p></div></div>
+
+<div id="pw" class="gate hide"><div class="brand">VR Events &amp; Celebrations</div><div class="card">
+  <h2>Set a new password</h2><p class="m" style="margin:0">8 or more characters, with letters and numbers.</p>
+  <label for="p_old">Current password</label><input id="p_old" type="password" autocomplete="current-password">
+  <label for="p_new">New password</label><input id="p_new" type="password" autocomplete="new-password">
+  <button id="pbtn">Save password</button><button class="sec" id="pskip">Cancel</button><p class="err" id="perr" role="alert"></p></div></div>
+
+<div id="app" class="hide">
+  <header><div><h2 id="who"></h2><div class="m" id="role"></div></div>
+    <details id="acct"><summary>Account</summary><div class="menu"><button class="sec" id="reload">Refresh data</button><button class="sec" id="chpw">Change password</button><button class="sec" id="lout">Log out</button></div></details></header>
+  <nav id="tabs"></nav><main>
+
+  <div id="v_leads">
+    <div class="stats" id="stats"></div>
+    <div id="need"></div>
+    <div class="filters"><select id="f_scope" aria-label="Which leads"></select><select id="f_status" aria-label="Status"></select>
+    <select id="f_group" aria-label="Kind of event"><option value="">All events</option><option value="wedding">Weddings</option><option value="birthday">Birthdays</option><option value="party">Anniversary and kitty</option><option value="family">Puja and family ceremonies</option><option value="corporate">Corporate</option><option value="campus">School and college</option><option value="other">Other</option></select>
+    <input id="f_q" placeholder="Search name, phone..." aria-label="Search leads"></div>
+    <div id="split"><div id="list"></div><div id="detail"></div></div>
+  </div>
+
+  <div id="v_vendors" class="hide">
+    <div id="vshare"></div>
+    <div class="filters"><select id="vf_c" aria-label="Category"></select><select id="vf_a" aria-label="Area"></select>
+    <select id="vf_t" aria-label="Speciality"></select><select id="vf_s" aria-label="Status"><option value="">All vendors</option><option value="ACTIVE">Approved</option><option value="PENDING">Waiting for approval</option><option value="PARTNER">Selected Partners</option><option value="RECHECK">Re-check details</option><option value="REJECTED">Rejected</option></select>
+    <input id="vf_g" type="number" min="0" inputmode="numeric" placeholder="Guests"><input id="vf_r" type="number" min="0" inputmode="numeric" placeholder="Maximum rate (Rs)">
+    <input id="vf_q" placeholder="Search any word"><select id="vf_o" aria-label="Sort"><option value="best">Best first</option><option value="low">Lowest rate first</option><option value="new">Newest first</option></select></div>
+    <p><b id="vcount"></b> <button class="sec" id="vclear">Clear search</button></p>
+    <p class="err" id="verr"></p><div id="vlist"></div></div>
+
+  <div id="v_team" class="hide">
+    <div class="card"><h3>Add coordinator</h3>
+      <div class="row"><input id="t_name" placeholder="Name"><input id="t_email" placeholder="Email (login name)"></div><br>
+      <button id="t_add">Add and generate password</button>
+      <div id="t_msg"></div></div>
+    <div id="tlist"></div>
+    <div class="card"><h3>Settings</h3>
+      <label class="m" for="s_mail">Email for new enquiries and the morning summary</label><input id="s_mail" type="text">
+      <label class="m" for="s_site">Your website address (needed for the vendor form link)</label><input id="s_site" type="text" placeholder="https://..."><br><br>
+      <button id="s_save">Save settings</button> <span class="m" id="s_msg"></span></div>
+    <div id="perf"></div>
+  </div>
+  </main>
+</div>
+
+<script>
+let TOKEN = "", ME = null, LEADS = [], STATUSES = [], STAFF = [], OPEN = "", VENDORS = [], SERVICES = [], CHECKS = {}, SITE = "", Q = null;
+const money = n => "Rs " + Number(n || 0).toLocaleString("en-IN");
+const todayStr = () => new Date(Date.now() + 19800000).toISOString().slice(0,10); // Indian date
+const ts = s => new Date(String(s).replace(" ","T") + "+05:30").getTime() || 0;   // Sheet times are Indian time
+const untouched = l => l.status === "New" && Date.now() - ts(l.timestamp) > 86400000;
+const due = l => l.followUpDate && l.followUpDate <= todayStr() && !["Booked","Lost","Spam"].includes(l.status);
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// Inside Google this screen talks to the script directly. On our own website it sends the request over the internet.
+const SITE_API = "https://script.google.com/macros/s/AKfycbx-XFtfjy3gkxBZ6PgyvM6V4m3Nj4vm0H9OHGhpwAp3FRYE-_OxkxPvXZoHFOjLJVBM/exec";
+const keep = (box, k, v) => { try { if (v === undefined) return box.getItem(k) || ""; v ? box.setItem(k, v) : box.removeItem(k); } catch(e){} return ""; };
+let CODE = SITE_API ? keep(localStorage, "vrk") : "";
+function setToken(t){ TOKEN = t; if (SITE_API) keep(sessionStorage, "vrt", t); }
+async function send(req){
+  if (!SITE_API) return new Promise(res => google.script.run.withSuccessHandler(res).withFailureHandler(() => res({ok:false,error:"Network problem"})).crmApi(req));
+  const reads = ["leads","matches","vendors","staffList","getSettings","me"].includes(req.action);
+  for (let n = 0; ; n++){
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 45000);
+    try {
+      const a = await (await fetch(SITE_API, {method:"POST", signal:c.signal, headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({kind:"crm", k:CODE, req})})).json();
+      return a.crm ? a : {ok:false, error:"The new Code.gs is not live yet. In Apps Script use Deploy, Manage deployments, New version."};
+    } catch(e){ if (!reads || n) return {ok:false, error:"No connection. Please check the internet and try again."}; }
+    finally { clearTimeout(t); }
+  }
+}
+async function api(req){
+  req.token = TOKEN;
+  const r = await send(req) || {ok:false,error:"No response"};
+  if (r.code === false){ CODE = ""; keep(localStorage, "vrk", ""); setToken(""); askCode(); show("login"); $("lerr").textContent = r.error; }
+  else if (r.auth === false){ setToken(""); show("login"); $("lerr").textContent = r.error || ""; }
+  return r;
+}
+function askCode(){ $("kbox").classList.toggle("hide", !SITE_API || !!CODE); }
+function show(which){ ["login","pw","app"].forEach(x => $(x).classList.toggle("hide", x !== which)); }
+
+/* ---- login ---- */
+$("lbtn").onclick = async () => {
+  if ($("lbtn").disabled) return;
+  $("lerr").textContent = "";
+  if (SITE_API && !CODE){ CODE = $("lcode").value.trim(); if (!CODE){ $("lerr").textContent = "Please enter the team code."; return; } }
+  $("lbtn").disabled = true; $("lbtn").textContent = "Checking...";
+  const r = await api({action:"login", email:$("lemail").value, password:$("lpass").value});
+  $("lbtn").disabled = false; $("lbtn").textContent = "Log in";
+  if (SITE_API && CODE && r.crm){ keep(localStorage, "vrk", CODE); $("lcode").value = ""; } else if (SITE_API && !keep(localStorage, "vrk")) CODE = "";
+  askCode();
+  if (!r.ok){ $("lerr").textContent = r.error || "Failed"; return; }
+  setToken(r.token); ME = r.me; $("lpass").value = "";
+  if (ME.mustChange){ $("p_old").value = ""; show("pw"); } else start();
+};
+window.onLayout = () => { if (ME && !$("v_leads").classList.contains("hide") && LEADS.length && !$("app").classList.contains("hide")) drawLeads(); };
+$("lsee").onchange = e => $("lpass").type = e.target.checked ? "text" : "password";
+$("lpass").addEventListener("keydown", e => { if (e.key === "Enter") $("lbtn").click(); });
+$("lout").onclick = async () => { $("acct").open = false; await api({action:"logout"}); setToken(""); ME = null; show("login"); };
+$("chpw").onclick = () => { $("acct").open = false; $("p_old").value = ""; $("p_new").value = ""; show("pw"); };
+$("reload").onclick = () => { $("acct").open = false; const t = document.querySelector("#tabs .on"); if (t) t.click(); };
+$("pskip").onclick = () => { if (ME && !ME.mustChange) show("app"); };
+$("pbtn").onclick = async () => {
+  const r = await api({action:"changePassword", oldPassword:$("p_old").value, newPassword:$("p_new").value});
+  if (!r.ok){ $("perr").textContent = r.error; return; }
+  $("perr").textContent = ""; ME.mustChange = false; $("p_old").value = ""; $("p_new").value = ""; start();
+};
+
+/* ---- app ---- */
+function start(){
+  show("app");
+  $("who").textContent = ME.name; $("role").textContent = ME.role === "OWNER" ? "Owner" : "Coordinator";
+  const tabs = [["leads","Leads"],["vendors","Vendors"]].concat(ME.role === "OWNER" ? [["team","Team"]] : []);
+  $("tabs").innerHTML = tabs.map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => tab(b.dataset.t));
+  tab("leads");
+}
+function tab(t){
+  ["leads","vendors","team"].forEach(x => $("v_" + x).classList.toggle("hide", x !== t));
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  if (t === "leads") loadLeads(); if (t === "vendors") loadVendors(); if (t === "team") loadTeam();
+}
+
+/* ---- leads ---- */
+async function loadLeads(){
+  const keep = [$("f_scope").value, $("f_status").value];
+  const r = await api({action:"leads"}); if (!r.ok){ $("list").innerHTML = `<p class="err">${esc(r.error)}</p>`; return; }
+  LEADS = r.leads; CHECKS = r.checklists; STATUSES = r.statuses; STAFF = r.staff;
+  const owner = ME.role === "OWNER";
+  $("f_scope").innerHTML = (owner ? '<option value="all">All leads</option><option value="need">Needs action</option><option value="un">Unassigned</option><option value="mine">Mine</option>'
+                                  : '<option value="mine">My leads</option><option value="need">Needs action</option><option value="un">New (unassigned)</option>');
+  $("f_status").innerHTML = '<option value="">Any status</option>' + STATUSES.map(s => `<option>${s}</option>`).join("");
+  ["f_scope","f_status","f_group"].forEach(i => $(i).onchange = drawLeads); $("f_q").oninput = drawLeads;
+  if (keep[0]) $("f_scope").value = keep[0]; if (keep[1]) $("f_status").value = keep[1]; // stay on the same filter after saving
+  drawLeads();
+}
+const nameOf = em => { const s = STAFF.find(x => x.email === em); return s ? s.name : (em || ""); };
+function drawLeads(){
+  const sc = $("f_scope").value, st = $("f_status").value, q = $("f_q").value.toLowerCase();
+  const today = todayStr();
+  const counts = {}; LEADS.forEach(l => counts[l.status] = (counts[l.status] || 0) + 1);
+  $("stats").innerHTML = STATUSES.map(s => `<div><span class="chip s-${s}">${s}</span> ${counts[s] || 0}</div>`).join("");
+  const w = LEADS.filter(untouched).length, d = LEADS.filter(due).length;
+  $("need").innerHTML = w || d ? `<div class="alert">${w ? `<b>${w}</b> waiting more than 24 hours. ` : ""}${d ? `<b>${d}</b> follow-up due.` : ""}</div>` : "";
+  const rows = LEADS.filter(l =>
+    (sc === "all" || (sc === "need" && (untouched(l) || due(l))) || (sc === "un" && !l.assignedTo) || (sc === "mine" && l.assignedTo === ME.email)) &&
+    (st ? l.status === st : l.status !== "Spam") &&
+    (!$("f_group").value || l.group === $("f_group").value) &&
+    (!q || (l.clientName + l.clientPhone + l.eventType + l.location).toLowerCase().includes(q)));
+  if (document.body.classList.contains("desk") && !rows.some(l => l.leadId === OPEN)) OPEN = rows.length ? rows[0].leadId : "";
+  $("detail").innerHTML = "";
+  $("list").innerHTML = rows.length ? rows.map(l => card(l, today)).join("") : '<p class="m">No leads here.</p>';
+  $("list").querySelectorAll("[data-open]").forEach(b => b.onclick = () => { const desk = document.body.classList.contains("desk"); OPEN = OPEN === b.dataset.open && !desk ? "" : b.dataset.open; drawLeads(); if (desk) scrollTo({top:0}); });
+  $("list").querySelectorAll("[data-open]").forEach(b => b.onkeydown = e => { if (e.key === "Enter") b.click(); });
+  if (OPEN && rows.some(l => l.leadId === OPEN)) loadMatches(OPEN);
+  $("v_leads").querySelectorAll("[data-save]").forEach(b => b.onclick = () => saveLead(b.dataset.save));
+  $("v_leads").querySelectorAll("[data-spam]").forEach(b => b.onclick = async () => {
+    if (!b.dataset.sure){ b.dataset.sure = 1; b.textContent = "Tap again to hide as spam"; return; }
+    const r = await api({action:"spamLead", leadId:b.dataset.spam}); if (!r.ok) alert(r.error); await loadLeads(); });
+  $("v_leads").querySelectorAll("[data-vc]").forEach(i => i.oninput = () => hint(i.dataset.vc));
+  if (OPEN && $("vc_" + OPEN)) hint(OPEN);
+  $("v_leads").querySelectorAll("[data-claim]").forEach(b => b.onclick = () => claim(b.dataset.claim));
+  $("v_leads").querySelectorAll("[data-assign]").forEach(s => s.onchange = () => assign(s.dataset.assign, s.value));
+}
+function waLink(p){ let d = String(p).replace(/\D/g,""); if (d.length === 10) d = "91" + d; return d.length >= 11 ? "https://wa.me/" + d : ""; }
+function card(l, today){
+  const open = OPEN === l.leadId, mineOrOwner = ME.role === "OWNER" || l.assignedTo === ME.email;
+  const fu = l.followUpDate ? `<span class="${l.followUpDate <= today ? "fu" : "m"}"> Follow-up: ${esc(l.followUpDate)}</span>` : "";
+  const side = document.body.classList.contains("desk");
+  let h = `<div class="card ${untouched(l) ? "late" : ""} ${open && side ? "picked" : ""}"><div class="top" role="button" tabindex="0" data-open="${esc(l.leadId)}" style="cursor:pointer">
+    <div><b>${esc(l.clientName)}</b> <span class="chip s-${esc(l.status)}">${esc(l.status)}</span>${fu}<br>
+    <span class="m">${esc(l.eventType)} &middot; ${esc(l.guestCount)} guests &middot; ${esc(l.budgetRange || (l.budget ? money(l.budget) : "budget not given"))} &middot; ${esc(l.eventDate || "date not decided")} &middot; ${esc(l.location)}</span></div>
+    <div class="m">${l.assignedTo ? esc(nameOf(l.assignedTo)) : "Unassigned"}</div></div>`;
+  const head = h; if (open){ if (side) h = '<div class="card">';
+    const wa = waLink(l.clientPhone);
+    h += `<hr><p>Client: <b>${esc(l.clientName)}</b> &middot; ${esc(l.clientPhone)} ${wa ? `<a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}<br>
+      <span class="m">Received: ${esc(l.timestamp)}</span></p>
+      <div class="grid">${[["Best time to call",l.callTime],["Venue",l.venueStatus],["Services",l.services],["Style",l.style || l.selectedPackage],["Website estimate",l.estimate],["Event details",l.eventDetails],["Client's note",l.clientNote]]
+        .filter(x => x[1]).map(x => `<div><span class="m">${x[0]}</span><br>${esc(x[1])}</div>`).join("")}</div>
+      <b>Suggested vendors</b><div id="mt_${esc(l.leadId)}" class="m">Loading...</div><br>${mineOrOwner && l.assignedTo ? `<b>Make a quotation</b><div id="qt_${esc(l.leadId)}" class="m">Loading...</div><br>` : ""}`;
+    if (!l.assignedTo) h += `<button data-claim="${esc(l.leadId)}">Take this lead</button>`;
+    if (ME.role === "OWNER") h += `<p>Assign to: <select data-assign="${esc(l.leadId)}"><option value="">Unassigned</option>` +
+      STAFF.map(s => `<option value="${esc(s.email)}" ${s.email === l.assignedTo ? "selected" : ""}>${esc(s.name)}</option>`).join("") + `</select></p>`;
+    if (mineOrOwner && l.assignedTo) h += `<div class="row"><div><label class="m">Status</label><select id="st_${esc(l.leadId)}">${STATUSES.map(s => `<option ${s === l.status ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+      <div><label class="m">Follow-up date</label><input type="date" id="fu_${esc(l.leadId)}" value="${esc(l.followUpDate)}"></div></div>
+      <div class="row"><div><label class="m">Amount agreed with client (Rs)</label><input type="number" min="0" inputmode="numeric" id="da_${esc(l.leadId)}" value="${esc(l.dealAmount)}"></div>
+      <div><label class="m">Total vendor cost (Rs)</label><input type="number" min="0" inputmode="numeric" data-vc="${esc(l.leadId)}" id="vc_${esc(l.leadId)}" value="${esc(l.vendorCost)}"></div></div>
+      <label class="m">Commission from vendors (Rs)</label><input type="number" min="0" inputmode="numeric" id="cm_${esc(l.leadId)}" value="${esc(l.commission)}">
+      <p class="m" id="hi_${esc(l.leadId)}"></p>
+      ${Number(l.dealAmount) ? `<p>Balance left for us: <b>${money(l.dealAmount - l.vendorCost + Number(l.commission || 0))}</b></p>` : ""}
+      ${(() => { const done = l.checklist.split(" | "), list = CHECKS[l.group] || []; return `<details ${done[0] ? "open" : ""}><summary>Things to confirm (${list.filter(x => done.includes(x)).length} of ${list.length} done)</summary>${list.map(x => `<label style="display:flex;gap:10px;padding:8px 0;align-items:flex-start"><input type="checkbox" style="width:20px;height:20px;flex:none" data-ck="${esc(l.leadId)}" value="${esc(x)}" ${done.includes(x) ? "checked" : ""}> ${esc(x)}</label>`).join("")}</details>`; })()}
+      <label class="m">Notes</label><textarea id="nt_${esc(l.leadId)}" rows="3">${esc(l.notes)}</textarea><br><br>
+      <button data-save="${esc(l.leadId)}">Save</button> <span class="m" id="ms_${esc(l.leadId)}"></span>`;
+  }
+  if (open && mineOrOwner && l.status === "New") h += `<p><button class="sec" data-spam="${esc(l.leadId)}">Fake enquiry? Mark as spam</button></p>`;
+  if (open && side){ $("detail").innerHTML = h.replace("<hr>", "") + "</div>"; return head + "</div>"; }
+  return h + "</div>";
+}
+function hint(id){ const c = Number($("vc_" + id).value), up = n => Math.ceil(n / 500) * 500;
+  $("hi_" + id).textContent = c ? "Client price with our 10% to 15% share: " + money(up(c * 1.10)) + " to " + money(up(c * 1.15)) : ""; }
+async function loadMatches(id){
+  const [r, vr] = await Promise.all([api({action:"matches", leadId:id}), api({action:"vendors"})]);
+  if (vr.ok){ VENDORS = vr.vendors; SERVICES = vr.services; startQuote(id, r.matches || []); }
+  const box = $("mt_" + id); if (!box) return;
+  if (!r.ok){ box.textContent = r.error; return; }
+  if (!r.matches.length){ box.textContent = "No approved vendor fits yet. Add vendors with the vendor form."; return; }
+  const by = {}; r.matches.forEach(v => (by[v.service] = by[v.service] || []).push(v));
+  box.innerHTML = Object.keys(by).map(s => `<div class="svc">${esc(s)}</div>` + by[s].map(v => { const wa = waLink(v.phone);
+    return `<div class="ven"><b>${esc(v.vendorName)}</b> ${v.partner ? '<span class="fu">Selected Partner</span> ' : ""}${v.score}/100 ${esc(v.rate)}<br>${esc(v.why)}${v.recheck ? " &middot; details over 1 year old" : ""}<br>${esc(v.phone)} ${wa ? `<a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>`; }).join("")).join("");
+}
+/* ---- quotation: pick a vendor for each service, the total works itself out ---- */
+function startQuote(id, matches){
+  const l = LEADS.find(x => x.leadId === id); if (!l || !$("qt_" + id)) return;
+  let old = null; try { old = JSON.parse(l.quote); } catch(e){}
+  if (!Q || Q.id !== id){
+    Q = {id, share: old ? old.share : 12, names: !!(old && old.names), rows: old ? old.rows : []};
+    if (!old) l.services.split(", ").filter(Boolean).forEach(s => { const m = matches.find(x => x.service === s); Q.rows.push({s, v: m ? m.vendorName : "", r: m ? m.row : 0, c: m ? firstCost(m.row, l) : 0}); });
+  }
+  drawQuote();
+}
+function firstCost(row, l){ const v = VENDORS.find(x => x.row === row); if (!v || !Number(v.rateFrom)) return 0;
+  const rooms = (/(\d+) hotel room/.exec(l.venueStatus) || [])[1] || 1;
+  return Number(v.rateFrom) * (v.rateUnit === "per plate" ? Number(l.guestCount) || 1 : v.rateUnit === "per room" ? Number(rooms) : 1); }
+function quoteSum(){ const cost = Q.rows.reduce((t,x) => t + (Number(x.c) || 0), 0);
+  const com = Q.rows.reduce((t,x) => { const v = VENDORS.find(y => y.row === x.r && y.vendorName === x.v); return t + (Number(x.c) || 0) * (v ? Number(v.commission) || 0 : 0) / 100; }, 0);
+  return {cost, com: Math.round(com), total: Math.ceil(cost * (1 + (Number(Q.share) || 0) / 100) / 500) * 500}; }
+function drawQuote(){
+  const l = LEADS.find(x => x.leadId === Q.id), box = $("qt_" + Q.id); if (!box) return;
+  box.innerHTML = Q.rows.map((x,i) => { const near = v => inArea(v, l.location) ? 0 : 1, list = VENDORS.filter(v => v.status === "ACTIVE" && v.service === x.s).sort((a,b) => b.partner - a.partner || near(a) - near(b));
+    return `<div class="qr"><b>${esc(x.s)}</b><select data-qv="${i}" aria-label="Vendor for ${esc(x.s)}"><option value="0">Vendor not chosen</option>${list.map(v => `<option value="${v.row}" ${v.row === x.r && v.vendorName === x.v ? "selected" : ""}>${esc(v.vendorName)}${v.rate ? ", " + esc(v.rate) : ""}</option>`).join("")}</select>
+      <input type="number" min="0" inputmode="numeric" data-qc="${i}" value="${x.c || ""}" placeholder="Cost Rs" aria-label="Vendor cost for ${esc(x.s)}"></div>`; }).join("") +
+    `<div class="row"><select id="q_add"><option value="">Add another service</option>${SERVICES.filter(s => !Q.rows.some(x => x.s === s)).map(s => `<option>${esc(s)}</option>`).join("")}</select>
+      <div><label class="m" style="margin:0 0 4px">Our share on top (%)</label><input id="q_sh" type="number" min="0" max="100" value="${esc(Q.share)}"></div></div>
+    <p><label><input type="checkbox" id="q_nm" style="width:auto" ${Q.names ? "checked" : ""}> Show vendor names to the client</label></p>
+    <p id="q_tot"></p><button id="q_save">Save quotation</button> <a id="q_wa" target="_blank" rel="noopener">Send to client on WhatsApp</a>
+    <p>To remove a service, clear its cost. Only the total goes to the client, never your vendor cost or share.</p>`;
+  box.querySelectorAll("[data-qv]").forEach(e => e.onchange = () => { const x = Q.rows[e.dataset.qv], v = VENDORS.find(y => y.row === Number(e.value)); x.r = v ? v.row : 0; x.v = v ? v.vendorName : ""; x.c = v ? firstCost(v.row, l) : 0; drawQuote(); });
+  box.querySelectorAll("[data-qc]").forEach(e => e.oninput = () => { Q.rows[e.dataset.qc].c = Number(e.value) || 0; quoteOut(l); });
+  $("q_add").onchange = e => { Q.rows.push({s:e.target.value, v:"", r:0, c:0}); drawQuote(); };
+  $("q_sh").oninput = e => { Q.share = Number(e.target.value) || 0; quoteOut(l); }; $("q_nm").onchange = e => { Q.names = e.target.checked; quoteOut(l); };
+  $("q_save").onclick = () => { const t = quoteSum(); if (!t.total){ $("q_tot").textContent = "Enter the cost of at least one service first."; return; } $("vc_" + Q.id).value = t.cost || ""; $("da_" + Q.id).value = t.total || ""; $("cm_" + Q.id).value = t.com || "";
+    if (["New","Contacted"].includes($("st_" + Q.id).value)) $("st_" + Q.id).value = "Quoted"; saveLead(Q.id); };
+  quoteOut(l);
+}
+function quoteOut(l){
+  const t = quoteSum(), has = Q.rows.filter(x => x.c > 0), miss = Q.rows.filter(x => !x.c).map(x => x.s);
+  $("q_tot").innerHTML = `Vendor cost ${money(t.cost)}. <b>Client total ${money(t.total)}</b>.${t.com ? ` Commission ${money(t.com)}.` : ""}${miss.length ? `<br><span class="fu">No cost yet, so not in the quotation: ${esc(miss.join(", "))}</span>` : ""}`;
+  const rooms = (/(\d+) hotel room/.exec(l.venueStatus) || [])[1];
+  const msg = ["Namaste " + l.clientName + " ji,", "", "Thank you for contacting VR Events and Celebrations. Here is the quotation for your event.", "",
+    "Event: " + l.eventType, "Date: " + (l.eventDate ? l.eventDate.split("-").reverse().join("-") : "To be decided"), "Guests: " + l.guestCount, "Area: " + l.location, "", "Included:"]
+    .concat(has.map(x => "- " + x.s + (x.s === "Catering" ? " (" + l.guestCount + " plates)" : x.s === "Hotel rooms" && rooms ? " (" + rooms + " rooms)" : "") + (Q.names && x.v ? ": " + x.v : "")), "- Planning and coordination", "",
+    "Total: " + money(t.total), "GST extra, if applicable.", "", "This price depends on availability on your date. We will share the exact items and payment dates in writing before you confirm.", "", "Please tell us if you would like any change.");
+  const wa = waLink(l.clientPhone), a = $("q_wa"); a.style.display = wa && t.total ? "" : "none"; a.href = wa + "?text=" + encodeURIComponent(msg.join("\n"));
+}
+
+async function saveLead(id){
+  $("ms_"+id).textContent = "Saving...";
+  const r = await api({action:"updateLead", leadId:id, status:$("st_"+id).value, followUpDate:$("fu_"+id).value, notes:$("nt_"+id).value, dealAmount:$("da_"+id).value, vendorCost:$("vc_"+id).value, commission:$("cm_"+id).value, checklist:[...document.querySelectorAll("[data-ck]:checked")].filter(x => x.dataset.ck === id).map(x => x.value), quote:Q && Q.id === id ? Q : undefined});
+  if (!r.ok) { $("ms_"+id).textContent = r.error; return; }
+  if (Q && Q.id === id) Q = null;
+  await loadLeads();
+}
+async function claim(id){ const r = await api({action:"claimLead", leadId:id}); if (!r.ok) alert(r.error); await loadLeads(); }
+async function assign(id, em){ const r = await api({action:"assignLead", leadId:id, email:em}); if (!r.ok) alert(r.error); await loadLeads(); }
+
+/* ---- vendors ---- */
+async function loadVendors(){
+  const r = await api({action:"vendors"}); if (!r.ok){ $("vlist").innerHTML = `<p class="err">${esc(r.error)}</p>`; return; }
+  VENDORS = r.vendors; SITE = r.siteUrl || (SITE_API ? location.href.replace(/[^/]*$/, "").replace(/\/$/, "") : "");
+  const link = SITE ? SITE + "/vendor.html" : "";
+  $("vshare").innerHTML = link ? `<div class="card">Vendor form link: <a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)}</a><br>
+    <a href="https://wa.me/?text=${encodeURIComponent("Namaste ji,\n\nMain VR Events and Celebrations, Varanasi se bol raha hoon. Hum shaadi, birthday aur family functions ka poora intezaam karte hain, aur har service ke liye achhe vendors ko jod rahe hain.\n\nAapka kaam hamare clients ke liye sahi lagta hai. Is page par dekhiye ki hum kaise kaam karte hain, aur apni details bhar dijiye:\n" + link + "\n\nKoi sawaal ho to isi number par bataiye. Dhanyavaad.")}" target="_blank" rel="noopener">Send invitation on WhatsApp</a> <span class="m">(you can edit the message before sending)</span></div>`
+    : `<p class="m">${ME.role === "OWNER" ? "Add your website address in Team &gt; Settings to get the vendor form link here." : "Ask the owner to add the website address in settings to see the vendor form link."}</p>`;
+  SERVICES = r.services; fillFilters();
+  "catsgrqo".split("").forEach(k => $("vf_" + k).oninput = () => { if (k === "c") fillTypes(); drawVendors(); });
+  $("vclear").onclick = () => { "catsgrq".split("").forEach(k => $("vf_" + k).value = ""); fillTypes(); drawVendors(); };
+  drawVendors();
+}
+const AREAS = ["Cantt & Mall Road","Nadesar","Sigra & Mahmoorganj","Sarnath","DLW / Kakarmatta / Sundarpur"];
+const inArea = (v, a) => { const t = v.serviceLocations.toLowerCase(); return t.includes(a.toLowerCase()) || /\ball\b/.test(t); };
+function fillFilters(){
+  const live = VENDORS.filter(v => v.status !== "REJECTED"), keep = $("vf_c").value, ka = $("vf_a").value;
+  const cats = SERVICES.concat(live.some(v => v.service === "Other") ? ["Other"] : []);
+  $("vf_c").innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)} (${live.filter(v => v.service === c).length})</option>`).join("");
+  $("vf_a").innerHTML = '<option value="">All areas</option>' + AREAS.map(a => `<option value="${esc(a)}">${esc(a)} (${live.filter(v => inArea(v, a)).length})</option>`).join("");
+  $("vf_c").value = keep; $("vf_a").value = ka; fillTypes();
+}
+function fillTypes(){
+  const c = $("vf_c").value, keep = $("vf_t").value, t = {};
+  VENDORS.filter(v => v.status !== "REJECTED" && (!c || v.service === c)).forEach(v => v.subTypes.split(",").map(x => x.trim()).filter(Boolean).forEach(x => t[x] = (t[x] || 0) + 1));
+  $("vf_t").innerHTML = '<option value="">Any speciality</option>' + Object.keys(t).sort().map(x => `<option value="${esc(x)}">${esc(x)} (${t[x]})</option>`).join("");
+  if (t[keep]) $("vf_t").value = keep;
+}
+function drawVendors(){
+  const f = k => $("vf_" + k).value, st = f("s"), q = f("q").toLowerCase().trim(), g = Number(f("g")), mr = Number(f("r"));
+  const rank = {PENDING:0, ACTIVE:1}, num = v => Number(v.rateFrom) || 0;
+  const rows = VENDORS.filter(v => (st === "PARTNER" ? v.partner && v.status === "ACTIVE" : st === "RECHECK" ? v.recheck : st ? v.status === st : v.status !== "REJECTED") &&
+      (!f("c") || v.service === f("c")) && (!f("a") || inArea(v, f("a"))) && (!f("t") || v.subTypes.split(",").some(x => x.trim() === f("t"))) &&
+      (!g || (g >= (Number(v.minGuests) || 0) && g <= (Number(v.maxGuests) || Infinity))) && (!mr || (num(v) && num(v) <= mr)) &&
+      (!q || q.split(/\s+/).every(w => [v.vendorName,v.contactPerson,v.category,v.subTypes,v.serviceLocations,v.address,v.contactPhone,v.altPhone,v.included,v.vendorNote].join(" ").toLowerCase().includes(w))))
+    .sort((a,b) => f("o") === "low" ? (num(a) || Infinity) - (num(b) || Infinity) || 0 : f("o") === "new" ? b.row - a.row
+      : (rank[a.status] ?? 2) - (rank[b.status] ?? 2) || b.partner - a.partner || (Number(b.rating) || 0) - (Number(a.rating) || 0));
+  $("vcount").textContent = rows.length + (rows.length === 1 ? " vendor found" : " vendors found") + (rows.length > 60 ? ", showing 60. Add a filter to see fewer." : "");
+  $("vlist").innerHTML = rows.slice(0, 60).map(v => { const wa = waLink(v.whatsappNumber || v.contactPhone), b = (w, t, c) => `<button class="${c}" data-va="${w}" data-row="${v.row}">${t}</button> `;
+    const full = [["Speciality",v.subTypes],["Included in rate",v.included],["Extra charges",v.extraCharges],["Advance",v.advance],["Notice needed",v.noticeDays],["Events",v.supportedEventTypes],["Areas",v.serviceLocations],["Address",v.address],["Second number",v.altPhone],["Experience",v.experience && v.experience + " years"],["GST",v.gst],["FSSAI",v.fssai],["Outside Varanasi",v.outstation === "YES" ? "Yes" : ""],["Photo and name permission",v.photoConsent === "YES" ? "Yes, " + v.consentAt.slice(0,10) : "No"],["Note",v.vendorNote]].filter(x => x[1]);
+    return `<div class="card"><b>${esc(v.vendorName)}</b> <span class="chip">${esc(v.category)}</span> <span class="chip s-${esc(v.status)}">${esc(v.status === "PENDING" ? "Waiting" : v.status === "ACTIVE" ? "Approved" : v.status || "No status")}</span>${v.partner ? ' <span class="fu">Selected Partner</span>' : ""}<br>
+    <span class="m">${[v.contactPerson, v.rate, v.maxGuests && "up to " + v.maxGuests + " guests", v.serviceLocations, v.rating && "rating " + v.rating + "/5", v.commission && "commission " + v.commission + "%"].filter(Boolean).map(esc).join(" &middot; ")}</span><br>
+    <a href="tel:${esc(v.contactPhone.replace(/[^0-9+]/g,""))}">${esc(v.contactPhone)}</a> ${wa ? `<a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""} ${/^https?:\/\//i.test(v.portfolio) ? `<a href="${esc(v.portfolio)}" target="_blank" rel="noopener noreferrer">Work photos</a>` : ""}
+    <details><summary>Full details</summary><div class="grid">${full.map(x => `<div><span class="m">${x[0]}</span><br>${esc(x[1])}</div>`).join("")}</div>
+      <div class="row"><div><label class="m">Our rating</label><select data-vs="rating" data-row="${v.row}"><option value="">Not rated</option>${[5,4,3,2,1].map(n => `<option ${Number(v.rating) === n ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+      ${ME.role === "OWNER" ? `<div><label class="m">Commission agreed (%)</label><input type="number" min="0" max="50" step="0.5" data-vs="commission" data-row="${v.row}" value="${esc(v.commission)}"></div>` : ""}</div></details>
+    <div class="acts">${v.status === "ACTIVE" ? "" : b("approve","Approve","")}${v.status === "PENDING" ? b("reject","Reject","red") : ""}${v.status === "ACTIVE" ? b("reject","Remove from matching","sec") : ""}${v.status === "ACTIVE" && ME.role === "OWNER" ? b(v.partner ? "unpartner" : "partner", v.partner ? "Remove Selected Partner" : "Make Selected Partner","sec") : ""}${v.recheck ? b("verified","Details checked today","sec") : ""}</div></div>`; }).join("") || '<p class="m">No vendor fits this search. Try removing one filter.</p>';
+  $("vlist").querySelectorAll("[data-vs]").forEach(i => i.onchange = async () => {
+    const v = VENDORS.find(x => String(x.row) === i.dataset.row), k = i.dataset.vs;
+    const r = await api({action:"vendorAction", row:v.row, vendorName:v.vendorName, what:k, value:i.value});
+    if (r.ok) v[k] = i.value; $("verr").textContent = r.ok ? "" : r.error; });
+  $("vlist").querySelectorAll("[data-va]").forEach(b => b.onclick = async () => {
+    const v = VENDORS.find(x => String(x.row) === b.dataset.row); b.disabled = true;
+    const r = await api({action:"vendorAction", row:v.row, vendorName:v.vendorName, what:b.dataset.va});
+    $("verr").textContent = r.ok ? "" : r.error; loadVendors(); });
+}
+
+/* ---- team (owner) ---- */
+async function loadTeam(){
+  loadSettings(); loadPerf();
+  const r = await api({action:"staffList"}); if (!r.ok){ $("tlist").innerHTML = `<p class="err">${esc(r.error)}</p>`; return; }
+  $("tlist").innerHTML = r.staff.map(s => `<div class="card top"><div><b>${esc(s.name)}</b> <span class="chip">${esc(s.role)}</span> <span class="chip">${esc(s.status)}</span><br>
+    <span class="m">${esc(s.email)} &middot; last login: ${esc(s.lastLogin || "never")}</span></div>
+    <div>${s.role === "OWNER" ? "" : `<button class="sec" data-pr="${esc(s.email)}">Reset password</button>
+    <button class="${s.status === "ACTIVE" ? "red" : "sec"}" data-ts="${esc(s.email)}" data-to="${s.status === "ACTIVE" ? "DISABLED" : "ACTIVE"}">${s.status === "ACTIVE" ? "Disable" : "Enable"}</button>`}</div></div>`).join("");
+  $("tlist").querySelectorAll("[data-pr]").forEach(b => b.onclick = async () => {
+    const x = await api({action:"resetStaffPassword", email:b.dataset.pr});
+    $("t_msg").innerHTML = x.ok ? tempBox(b.dataset.pr, x.tempPassword) : `<p class="err">${esc(x.error)}</p>`; });
+  $("tlist").querySelectorAll("[data-ts]").forEach(b => b.onclick = async () => {
+    await api({action:"setStaffStatus", email:b.dataset.ts, status:b.dataset.to}); loadTeam(); });
+}
+async function loadSettings(){
+  const r = await api({action:"getSettings"}); if (!r.ok) return;
+  $("s_mail").value = r.notifyEmail; $("s_site").value = r.siteUrl || (SITE_API ? location.href.replace(/[^/]*$/, "").replace(/\/$/, "") : "");
+}
+$("s_save").onclick = async () => { $("s_msg").textContent = "Saving...";
+  const r = await api({action:"saveSettings", notifyEmail:$("s_mail").value, siteUrl:$("s_site").value}); $("s_msg").textContent = r.ok ? "Saved." : r.error; };
+async function loadPerf(){
+  const r = await api({action:"leads"}); if (!r.ok) return;
+  const by = {}; r.leads.filter(l => l.assignedTo && l.status !== "Spam").forEach(l => { const p = by[l.assignedTo] = by[l.assignedTo] || {n:0,fast:0,wait:0,booked:0};
+    p.n++; if (l.firstContactAt && ts(l.firstContactAt) - ts(l.timestamp) <= 3600000) p.fast++; if (untouched(l)) p.wait++; if (l.status === "Booked") p.booked++; });
+  const bk = r.leads.filter(l => l.status === "Booked"), sum = k => bk.reduce((t,l) => t + (Number(l[k]) || 0), 0);
+  const nm = em => (r.staff.find(s => s.email === em) || {}).name || em;
+  $("perf").innerHTML = `<div class="card"><h3>Booked so far: ${bk.length}</h3><div class="grid"><div><span class="m">Agreed with clients</span><br>${money(sum("dealAmount"))}</div><div><span class="m">Vendor cost</span><br>${money(sum("vendorCost"))}</div><div><span class="m">Vendor commission</span><br>${money(sum("commission"))}</div><div><span class="m">Profit</span><br><b>${money(sum("dealAmount") - sum("vendorCost") + sum("commission"))}</b></div></div></div>` +
+    Object.keys(by).map(e => `<div class="card"><b>${esc(nm(e))}</b><br><span class="m">${by[e].n} leads &middot; ${by[e].fast} contacted within 1 hour &middot; ${by[e].wait} waiting over 24 hours &middot; ${by[e].booked} booked</span></div>`).join("");
+}
+const tempBox = (em, pw) => `<div class="box">Login: <b>${esc(em)}</b><br>Temporary password: <b>${esc(pw)}</b><br><span class="m">Send this privately. It is shown only once. They must set a new password on first login.</span></div>`;
+$("t_add").onclick = async () => {
+  const r = await api({action:"addStaff", name:$("t_name").value, email:$("t_email").value});
+  $("t_msg").innerHTML = r.ok ? tempBox($("t_email").value.trim().toLowerCase(), r.tempPassword) : `<p class="err">${esc(r.error)}</p>`;
+  if (r.ok){ $("t_name").value = ""; $("t_email").value = ""; loadTeam(); }
+};
+
+askCode(); show("login");
+// After a page refresh, continue without asking for the password again (same tab only).
+if (SITE_API && CODE && keep(sessionStorage, "vrt")){ TOKEN = keep(sessionStorage, "vrt"); $("lbtn").disabled = true; $("lbtn").textContent = "Opening...";
+  api({action:"me"}).then(r => { $("lbtn").disabled = false; $("lbtn").textContent = "Log in"; if (!r.ok) return; ME = r.me; ME.mustChange ? show("pw") : start(); }); }
+</script>
+</body>
+</html>
