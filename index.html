@@ -101,11 +101,11 @@ input[type=range]{width:100%;accent-color:var(--gold)}
         <label for="cphone">Phone / WhatsApp</label><input type="tel" id="cphone" autocomplete="tel" placeholder="10-digit number">
         <label for="cdate">Event date</label><input type="date" id="cdate">
         <p class="note" id="err" style="color:#ff8d8d;display:none"></p>
-        <button class="btn" style="width:100%;margin-top:16px" type="submit">Send enquiry</button>
+        <button class="btn" id="send" style="width:100%;margin-top:16px" type="submit">Send enquiry</button>
       </form>
-      <div class="ok" id="ok">
-        <b>Thank you! Aapki details mil gayi.</b><br>
-        <span class="note">Apni summary WhatsApp par bhejne ke liye neeche dabayein &mdash; hamara coordinator jald sampark karega.</span><br><br>
+      <div class="ok" id="ok" role="status">
+        <b id="okT"></b><br>
+        <span class="note" id="okN"></span><br><br>
         <a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
       </div>
     </div>
@@ -287,15 +287,32 @@ Here is your event summary & estimate:
 
 Our event coordinator will connect with you shortly to finalize your booking. Looking forward to creating an unforgettable VR experience!`;
   $("wa").href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg);
+  const btn = $("send"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Sending..."; $("ok").style.display = "none";
+  const saved = await saveLead({clientName:name, clientPhone:phone, eventType:$("etype").value, eventDate:date,
+    guestCount:g, budget:total, location:$("zone").value, selectedPackage:p.name});
+  btn.disabled = false; btn.textContent = label;
+  $("okT").textContent = saved ? "Thank you! Your enquiry has been received." : "We could not confirm your enquiry online.";
+  $("okN").textContent = saved
+    ? "Our coordinator will contact you shortly. You can also send the summary on WhatsApp."
+    : "Please tap the button below to send it to us on WhatsApp, so we do not miss it.";
+  $("ok").style.borderColor = saved ? "#1d6b3c" : "#8a6d1a";
+  $("ok").style.background = saved ? "#0c2a1a" : "#2a220c";
   $("ok").style.display = "block";
-  if (APPS_SCRIPT_URL){
-    try{   // text/plain avoids the CORS preflight that Apps Script cannot answer
-      await fetch(APPS_SCRIPT_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, mode:"no-cors",
-        body: JSON.stringify({clientName:name, clientPhone:phone, eventType:$("etype").value, eventDate:date,
-          guestCount:g, budget:total, location:$("zone").value, selectedPackage:p.name})});
-    }catch(_){}
-  }
 });
+
+// True only when the server says the lead was saved.
+async function saveLead(lead){
+  if (!APPS_SCRIPT_URL) return false;
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
+  try{   // text/plain avoids the CORS preflight that Apps Script cannot answer
+    const res = await fetch(APPS_SCRIPT_URL, {method:"POST", keepalive:true, signal:ctl.signal,
+      headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(lead)});
+    const out = await res.json();
+    return out.ok === true;
+  }catch(err){ console.error("Lead not confirmed:", err); return false; }
+  finally{ clearTimeout(timer); }
+}
 
 ["guests","hours","heads","custom","pkg","zone","etype"].forEach(id => $(id).addEventListener("input", calc));
 fillPkgSelect(); renderPackages(); renderVenues(ZONES[0]); calc();
